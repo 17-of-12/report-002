@@ -69,3 +69,9 @@ conclusion.
 ## License
 
 MIT — see `LICENSE.md`.
+
+## License
+
+Code (`bin/`, `data/` schemas, build scripts) under MIT — see `LICENSE.md`.
+Paper, documentation and the released datasets under CC BY 4.0 — see `LICENSE-CC-BY-4.0`.
+Cite as in `CITATION.cff`.

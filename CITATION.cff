@@ -6,7 +6,7 @@ authors:
     email: "austinsr@17of12.com"
     orcid: "https://orcid.org/0009-0008-8931-0783"
 type: software
-repository-code: "https://github.com/shawn-austin/17of12-report-002"
+repository-code: "https://github.com/17-of-12/report-002"
 date-released: "2026-12-01"
 license: MIT
 keywords:
