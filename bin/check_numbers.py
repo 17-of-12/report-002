@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that every headline number in paper/REPORT-002-v2.tex matches data/.
+"""Check that every headline number in paper/REPORT-002-v3.tex matches data/.
 
 For each check in the registry below, this script
   (a) recomputes the value from the files in data/ (and, for the inference-cost
@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import token_cost  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-TEX = (ROOT / "paper" / "REPORT-002-v2.tex").read_text()
+TEX = (ROOT / "paper" / "REPORT-002-v3.tex").read_text()
 DATA = ROOT / "data"
 
 failures = []

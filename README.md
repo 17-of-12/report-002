@@ -5,7 +5,7 @@ instrumented session in which environmental knowledge accumulated around a fixed
 and it named the gap that design leaves open: no unimproved control arm was ever run. This
 repository is the control.
 
-**Paper:** `paper/REPORT-002-v2.tex` (revision 2; compile with `pdflatex`; no network or
+**Paper:** `paper/REPORT-002-v3.tex` (revision 2; compile with `pdflatex`; no network or
 fonts beyond the standard TeX Live set) → *Verified Operational Memory: A Counterfactual
 Audit of Case-Based Recovery for Local Coding Agents*. `paper/REPORT-002-v1.tex` is kept
 in place as the superseded revision.
@@ -44,7 +44,7 @@ and 0 of 7 adopters recovered.
 ## Reproduce
 
 ```sh
-pdflatex paper/REPORT-002-v2.tex        # build the PDF (run twice)
+pdflatex paper/REPORT-002-v3.tex        # build the PDF (run twice)
 python3 bin/summarize_e8.py             # recompute the headline table from data/
 python3 bin/check_numbers.py            # verify manuscript numbers against data/
 python3 bin/token_cost.py               # recompute the §4.6 token table from raw session JSONLs

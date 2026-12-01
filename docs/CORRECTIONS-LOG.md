@@ -88,7 +88,7 @@ the embedding arm is not justified by this data.
 
 **Report-002, whole paper.** An external reviewer raised seven issues, all confirmed
 against the manuscript and the data. `paper/REPORT-002-v1.tex` is kept in place as the
-superseded revision; `paper/REPORT-002-v2.tex` is the revision that fixes all seven, plus
+superseded revision; `paper/REPORT-002-v3.tex` is the revision that fixes all seven, plus
 tightened contamination language. Every changed number is recomputed from `data/` (and,
 for the token cost, from the raw session JSONLs) and asserted by
 `bin/check_numbers.py`.
@@ -194,3 +194,15 @@ confirmed. The none-arm spontaneous-edit comparison (4/6 task4, 4/6 task6) was v
 against the raw session JSONLs, counting both edit/write tool calls and bash-mediated
 writes to the decoy file (task6 pair 1 wrote the file via bash and then restored it from
 backup; pair 2 read it only; pair 4 never referenced it).
+
+## Entry 5 — revision numbering
+
+Revision 3 supersedes revision 2. Content changes from the review of rev 2: total-vs-uncached
+prompt-token accounting (pi maps `input = prompt_tokens - cacheRead - cacheWrite`), cache-share
+figures, wall-clock medians, budget-scoped recovery wording, and the suppression sentence
+reduced to what was measured. No claim in rev 2 was withdrawn; one was rescaled (72% -> 85.7%
+total prompt, 71.9% uncapped/uncached bounded).
+
+File history: `REPORT-002-v2.tex` was renamed to `REPORT-002-v3.tex` rather than forked, so
+there is no stale rev-2 PDF carrying the superseded 72% figure. The shipped artifact is
+`paper/REPORT-002-v3.pdf`.

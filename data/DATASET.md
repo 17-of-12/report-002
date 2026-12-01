@@ -1,6 +1,6 @@
 # Dataset — Report 002
 
-Every number in `paper/REPORT-002-v2.tex` derives from a file in this directory (or, for
+Every number in `paper/REPORT-002-v3.tex` derives from a file in this directory (or, for
 the §4.6 token table, from the raw session JSONLs in the harness's out/ directory, which
 `bin/token_cost.py` reads via each record's `session_jsonl` field). `paper/REPORT-002-v1.tex`
 is the superseded revision 1; this file names every derivation, redaction and source.
