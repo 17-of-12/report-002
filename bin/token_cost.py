@@ -54,8 +54,13 @@ def resolve_session(p):
 
 
 def episode_tokens(path):
-    """Sum message.usage input/output over all model calls in one session."""
+    """Sum message.usage over one session.
+
+    The harness maps provider usage as input = prompt_tokens - cacheRead - cacheWrite,
+    so `input` is the UNCACHED prompt. Total logical prompt = input + cacheRead.
+    """
     tin = tout = n_usage = 0
+    tcache = 0
     for line in path.read_text().splitlines():
         if not line.strip():
             continue
@@ -67,8 +72,9 @@ def episode_tokens(path):
         if isinstance(u, dict):
             tin += u.get("input", 0)
             tout += u.get("output", 0)
+            tcache += u.get("cacheRead", 0)
             n_usage += 1
-    return tin, tout, n_usage
+    return tin, tout, n_usage, tcache
 
 
 def signtest2(wins, n):
@@ -96,12 +102,12 @@ def compute():
     # --- per-episode token sums -------------------------------------------
     ep = {}
     for r in meas:
-        tin, tout, _ = episode_tokens(resolve_session(r["session_jsonl"]))
-        ep[(r["task"], r["arm"], r["pair"])] = (tin, tout)
+        tin, tout, _, tcache = episode_tokens(resolve_session(r["session_jsonl"]))
+        ep[(r["task"], r["arm"], r["pair"])] = (tin, tout, tcache)
     four = {}
     for r in arms:
-        tin, tout, _ = episode_tokens(resolve_session(r["session_jsonl"]))
-        four[(r["task"], r["arm"], r["pair"])] = (tin, tout)
+        tin, tout, _, tcache = episode_tokens(resolve_session(r["session_jsonl"]))
+        four[(r["task"], r["arm"], r["pair"])] = (tin, tout, tcache)
 
     res = {}
 
@@ -113,8 +119,8 @@ def compute():
 
     # --- 2-arm: paired input-token difference (withheld - case) ------------
     pairs = {}
-    for (task, arm, pair), (tin, tout) in ep.items():
-        pairs.setdefault((task, pair), {})[arm] = (tin, tout)
+    for (task, arm, pair), tup in ep.items():
+        pairs.setdefault((task, pair), {})[arm] = tup
     diffs = [pairs[k]["withheld"][0] - pairs[k]["case"][0] for k in sorted(pairs)]
     res["diff_median"] = median(diffs)
     res["diff_mean"] = round(sum(diffs) / len(diffs), 2)
@@ -145,9 +151,35 @@ def compute():
             res["four_in_median"][(arm, task)] = median(
                 four[(task, arm, p)][0] for p in range(6))
 
-    # --- honesty constraint: case-arm prefill advantage ----------------------
+    # --- honesty constraint: case-arm uncached advantage ---------------------
     res["prefill_advantage_pct"] = round(
         (1 - res["case_in_median"] / res["wh_in_median"]) * 100)
+
+    # --- total logical prompt tokens (input + cacheRead) --------------------
+    case_tot = [pairs[k]["case"][0] + pairs[k]["case"][2] for k in sorted(pairs)]
+    wh_tot = [pairs[k]["withheld"][0] + pairs[k]["withheld"][2] for k in sorted(pairs)]
+    res["case_total_median"] = median(case_tot)
+    res["wh_total_median"] = median(wh_tot)
+    res["total_advantage_pct"] = round((1 - res["case_total_median"] / res["wh_total_median"]) * 100, 1)
+    tdiffs = [w - c for c, w in zip(case_tot, wh_tot)]
+    res["total_diff_median"] = median(tdiffs)
+    res["total_diff_mean"] = round(sum(tdiffs) / len(tdiffs), 2)
+    res["total_ratios"] = {}
+    for task in TASKS:
+        res["total_ratios"][task] = [
+            round((pairs[(task, p)]["case"][0] + pairs[(task, p)]["case"][2]) /
+                  (pairs[(task, p)]["withheld"][0] + pairs[(task, p)]["withheld"][2]), 2)
+            for p in range(6)]
+    res["cached_share"] = {
+        "case": round(100 * sum(pairs[k]["case"][2] for k in pairs) / sum(case_tot), 1),
+        "withheld": round(100 * sum(pairs[k]["withheld"][2] for k in pairs) / sum(wh_tot), 1)}
+    res["uncached_ratio"] = round(res["wh_in_median"] / res["case_in_median"], 1)
+
+    # --- wall clock, from the harness records (not usage accounting) --------
+    res["wall_median"] = {}
+    for r in meas:
+        res["wall_median"].setdefault((r["task"], r["arm"]), []).append(r["wall_s"])
+    res["wall_median"] = {k: median(v) for k, v in res["wall_median"].items()}
 
     # --- recovery endpoint (reported in Table 1 and the abstract) -----------
     # exact two-sided McNemar over discordant pairs, from the same 12 pairs

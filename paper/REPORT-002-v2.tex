@@ -42,16 +42,18 @@ paired episodes versus \textbf{6 of 12} withheld --- the recovery endpoint, test
 separately: 6 discordant pairs, none in reverse, exact two-sided $p = 0.03125$ --- at a
 median of \textbf{10.5} versus \textbf{26} tool calls (the primary endpoint; pooled
 two-sided sign test $p = 0.00049$), on two difficulty-gated generated fixtures with one
-local 27B model under a 25-call budget. The case arm's prefill cost ran 72\% lower
-(median input tokens 18{,}809 vs 66{,}988.5). A four-arm extension shows that production
+local 27B model under a 25-call budget. The case arm re-read 85.7\% fewer prompt
+tokens in total (median 28{,}359 vs 198{,}022.5) and 71.9\% fewer uncached ones
+(18{,}809 vs 66{,}988.5), in 13.8 s median wall clock against 41.0 s. A four-arm extension shows that production
 lexical retrieval returned the correct case for lookup in 12 of 12 episodes and delivered
 it in 11 of 12, with no significant difference from the oracle arm ($p = 0.39$; at
 $n = 6$ per task, not evidence of equivalence), while a deliberately \emph{mismatched}
 case --- active, correct failure signature, wrong fix, mismatched environment
 fingerprint --- was adopted in 7 of 12 episodes and \textbf{0 of the 7 adopters
 recovered}.
-A gate that suppresses the mismatched case instead of warning changed nothing measurable,
-because the case store stayed readable inside the workspace.
+A gate that suppresses the mismatched case instead of warning changed nothing measurable:
+the case store stayed readable inside the workspace, and ten of twelve agents queried it
+directly. Whether an enforced barrier helps is the next experiment, not this one.
 
 The report contributes three things: the ledger contract itself (a case is one operational
 failure that a verified action resolved; cases move \tw{pending} $\rightarrow$ \tw{active}
@@ -547,37 +549,52 @@ exiting 0 in the workspace at episode end, evaluated after the harness stops for
 reason, so budget- and timeout-stopped episodes can still count as recovered (the
 three such episodes are the ``budget, rec.'' cells). Every unrecovered episode in the
 run stopped at the budget or the wall --- the censoring that makes step means lower
-bounds and the recovery endpoint the uncapped one.}
+bounds; recovery is a within-budget endpoint, evaluated at episode end whatever stopped
+the episode.}
 \label{tab:censor}
 \end{table}
 
-\subsection{The cost of the calls: input tokens}
+\subsection{The cost of the calls: context re-read and generated tokens}
 
-Every episode's session log records per-call token usage: \tw{message.usage.input}
-(prefill) and \tw{message.usage.output} (generated). Summed over an episode's model
-calls, \emph{input tokens} are the prefill cost --- how much conversation the model
-re-read on every call --- and the 12 pairs are paired by (task, pair) exactly as the
-step test was (Table~\ref{tab:cost}). The case arm's median input tokens per episode
-are 18{,}809 versus 66{,}988.5 for withheld; the paired difference (withheld $-$ case)
-has median 47{,}535 and mean 41{,}094, with 12 wins / 0 losses / 0 ties for the case
-arm (exact two-sided sign test $p = 0.00049$). Per-pair case/withheld input ratios:
-task4: 0.67, 0.31, 0.20, 0.18, 0.88, 0.21; task6: 0.23, 0.40, 0.43, 0.28, 0.38, 0.28.
-Output tokens move the same way at smaller scale (median 815 / 761 case, task4 /
-task6, versus 3{,}439.5 / 4{,}580 withheld).
+Every episode's session log records per-call token usage, and the accounting decides what
+the number means. The harness maps provider usage as
+\tw{input = prompt\_tokens $-$ cacheRead $-$ cacheWrite}, with prefix-cache
+reads reported in a separate field, so \tw{usage.input} is the \emph{uncached} prompt rather than the whole
+prompt, and the logical context re-read is \tw{input + cacheRead}. Both are reported below,
+because they answer different questions: the total is the context burden the agent places
+on the model, the uncached part is the closest available proxy for physical prefill work.
 
-Two constraints on what this shows. First, input tokens and tool calls are strongly
+The 12 pairs are paired by (task, pair) exactly as the step test was
+(Table~\ref{tab:cost}). The case arm's median total prompt tokens per episode are
+28{,}359 against 198{,}022.5 withheld, an 85.7\% reduction; the paired difference
+(withheld $-$ case) has median 178{,}283.5 and mean 168{,}870, with 12 wins / 0 losses /
+0 ties for the case arm (exact two-sided sign test $p = 0.00049$). Uncached prompt tokens
+fall from 66{,}988.5 to 18{,}809, a 71.9\% reduction. The two figures differ because
+prefix caching absorbs a larger share of the long trajectories: 69.9\% of the withheld
+arm's prompt tokens were cache reads against 41.6\% of the case arm's, so caching narrows
+the ratio but does not close the gap --- the withheld arm still computes 3.6 times the
+case arm's uncached prompt. Output tokens move the same way at smaller scale (median 815 / 761 case,
+task4 / task6, versus 3{,}439.5 / 4{,}580 withheld). Wall clock, which owes nothing to the
+usage accounting, agrees: 13.8 s / 14.0 s median per episode for the case arm against
+41.05 s / 59.35 s withheld, a factor of three to four.
+
+Three constraints on what this shows. First, prompt tokens and tool calls are strongly
 correlated in this design --- a shorter trajectory makes fewer calls and re-reads less
-context --- so the token result is \emph{not} an independent confirmation of the
-effect; it is the cost that the call-count result implies, measured in the unit a
-deployment actually bills. Second, that is also why it is the practical argument: the
-case arm's prefill is 72\% lower at the median (18{,}809 vs 66{,}988.5 input tokens),
-which is where a 27B model's inference cost concentrates. The four-arm medians
-(Table~\ref{tab:cost}b) show the same structure: the oracle arm is cheapest (25.9k /
-19.9k input tokens, task4 / task6), the empty-ledger and mismatched arms run at roughly
-double to triple that, and the retrieval arm's task4 median (58.2k) is pulled up by the
-two episodes that ran to the budget without recovering. Recompute with
-\texttt{bin/token\_cost.py}, which asserts every number in the table against the raw
-session JSONLs.
+context --- so the token result is \emph{not} an independent confirmation of the effect;
+it is the cost that the call-count result implies, measured in the unit a deployment
+actually bills. Second, the deployment reports cache reads but no GPU counters, so
+``uncached prompt tokens'' is the physical-prefill proxy this paper can defend, not a
+measured quantity of arithmetic; the 71.9\% figure should be read as an upper bound on
+the compute saving and the 85.7\% figure as the context-burden saving. Third, it is the
+practical argument: a local 27B re-reading 198k prompt tokens per task is the cost that
+makes long unattended runs expensive, and the case arm does not pay it.
+
+The four-arm medians (Table~\ref{tab:cost}b) show the same structure on uncached prompt
+tokens: the oracle arm is cheapest (25.9k / 19.9k, task4 / task6), the empty-ledger and
+mismatched arms run at roughly double to triple that, and the retrieval arm's task4 median
+(58.2k) is pulled up by the two episodes that ran to the budget without recovering.
+Recompute with \texttt{bin/token\_cost.py}, which asserts every number in the table
+against the raw session JSONLs.
 
 \begin{table}[t]
 \centering
@@ -586,21 +603,23 @@ session JSONLs.
 \toprule
 \multicolumn{3}{l}{\emph{(a) Gated 2-arm run (24 episodes): tokens per episode}} \\
 \midrule
- & median input & median output (task4 / task6) \\
+ & median total prompt & median output (task4 / task6) \\
 \midrule
-case & 18{,}809 & 815 / 761 \\
-withheld & 66{,}988.5 & 3{,}439.5 / 4{,}580 \\
-paired diff (withheld $-$ case) & med 47{,}535; mean 41{,}094 & \\
+case & 28{,}359 (18{,}809 uncached) & 815 / 761 \\
+withheld & 198{,}022.5 (66{,}988.5 uncached) & 3{,}439.5 / 4{,}580 \\
+reduction & 85.7\% total, 71.9\% uncached & \\
+paired diff (withheld $-$ case) & med 178{,}283.5; mean 168{,}870 & \\
 sign test (case cheaper) & 12 wins / 0 losses / 0 ties, $p = 0.00049$ & \\
-per-pair case/withheld ratio & task4: 0.67\, 0.31\, 0.20\, 0.18\, 0.88\, 0.21 & \\
- & task6: 0.23\, 0.40\, 0.43\, 0.28\, 0.38\, 0.28 & \\
+per-pair case/withheld ratio & task4: 0.58\, 0.14\, 0.06\, 0.10\, 0.61\, 0.08 & \\
+ & task6: 0.12\, 0.20\, 0.24\, 0.15\, 0.19\, 0.14 & \\
+median wall clock & case 13.75 / 14.0 s, withheld 41.05 / 59.35 s & \\
 \bottomrule
 \end{tabular}
 
 \vspace{4pt}
 \begin{tabular}{lcc}
 \toprule
-\multicolumn{3}{l}{\emph{(b) Four-arm run: median input tokens per episode, per task (k)}} \\
+\multicolumn{3}{l}{\emph{(b) Four-arm run: median uncached prompt tokens per episode (k)}} \\
 \midrule
 arm & task4 & task6 \\
 \midrule
@@ -610,12 +629,12 @@ retrieval (11-case corpus) & 58.2 & 18.7 \\
 mismatched (wrong fix, env mismatch) & 51.4 & 64.7 \\
 \bottomrule
 \end{tabular}
-\caption{Inference cost, summed \tw{message.usage} over each episode's model calls
-(raw session JSONLs; \texttt{bin/token\_cost.py}). Input tokens are the prefill the
-model re-read across the episode and are strongly correlated with the call-count
-endpoint: this table is the cost that endpoint implies, not an independent test of it.
-The case arm's prefill is 72\% lower at the median --- the practical argument for the
-technique.}
+\caption{Inference cost, summed over each episode's model calls from the raw session
+JSONLs (\texttt{bin/token\_cost.py}). Total prompt tokens are \tw{usage.input +
+cacheRead}; uncached prompt tokens are \tw{usage.input} alone. The call-count and
+token endpoints are correlated by construction, so this table is the cost that endpoint
+implies, not an independent test of it. Prefix caching absorbs more of the long
+trajectories, which is why the total and uncached reductions differ.}
 \label{tab:cost}
 \end{table}
 
@@ -710,7 +729,8 @@ under filesystem isolation, recovered 12/12 paired episodes against 6/12 withhel
 episodes and delivered it in 11/12, with no significant difference from the oracle
 ($p = 0.39$; at $n = 6$ per task, not evidence of equivalence); a mismatched case,
 adopted in 7/12 episodes, recovered in none of them; and the case arm's prefill cost ran
-72\% lower (median input tokens 18{,}809 vs 66{,}988.5). The n is small, the fixtures are
+85.7\% lower in total prompt tokens (median 28{,}359 vs 198{,}022.5) and 71.9\% lower in
+uncached prompt tokens (18{,}809 vs 66{,}988.5). The n is small, the fixtures are
 generated, the model is one, and the first attempt was voided for the reason that makes
 the survivor credible. What is exportable is not any single number but the protocol: the
 case contract, the difficulty gate, the paired-with-deletion design, the per-episode

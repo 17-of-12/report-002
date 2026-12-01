@@ -299,15 +299,26 @@ check("run history four attempts", "Four prior attempts",
 tc = token_cost.compute()
 check("case input median 18809", "18{,}809", tc["case_in_median"], 18809.0)
 check("withheld input median 66988.5", "66{,}988.5", tc["wh_in_median"], 66988.5)
-check("paired input diff median 47535", "47{,}535", tc["diff_median"], 47535.0)
-check("paired input diff mean 41094", "41{,}094", tc["diff_mean"], 41094.42)
 check("input tokens 12 wins / 0 losses / 0 ties", "sign test (case cheaper)",
       (tc["diff_wins"], tc["diff_losses"], tc["diff_ties"]), (12, 0, 0))
 check("input token p = 0.00049", "p = 0.00049", tc["diff_p"], 0.00049)
-check("input ratios task4", "0.67, 0.31, 0.20, 0.18, 0.88, 0.21",
-      tc["ratios"]["task4-stale-fixture"], [0.67, 0.31, 0.20, 0.18, 0.88, 0.21])
-check("input ratios task6", "0.23, 0.40, 0.43, 0.28, 0.38, 0.28",
-      tc["ratios"]["task6-pin-drift"], [0.23, 0.40, 0.43, 0.28, 0.38, 0.28])
+check("total-prompt ratios task4", "0.58\\, 0.14\\, 0.06\\, 0.10\\, 0.61\\, 0.08",
+      tc["total_ratios"]["task4-stale-fixture"], [0.58, 0.14, 0.06, 0.10, 0.61, 0.08])
+check("total-prompt ratios task6", "0.12\\, 0.20\\, 0.24\\, 0.15\\, 0.19\\, 0.14",
+      tc["total_ratios"]["task6-pin-drift"], [0.12, 0.20, 0.24, 0.15, 0.19, 0.14])
+check("total prompt median case 28359", "28{,}359", tc["case_total_median"], 28359.0)
+check("total prompt median withheld 198022.5", "198{,}022.5", tc["wh_total_median"], 198022.5)
+check("total prompt reduction 85.7%", "85.7\%", tc["total_advantage_pct"], 85.7)
+check("total paired diff median 178283.5", "178{,}283.5", tc["total_diff_median"], 178283.5)
+check("total paired diff mean 168870", "168{,}870", round(tc["total_diff_mean"], 2), 168870.42)
+check("uncached reduction 71.9%", "71.9\%", round((1 - tc["case_in_median"] / tc["wh_in_median"]) * 100, 1), 71.9)
+check("uncached ratio 3.6x", "3.6 times", tc["uncached_ratio"], 3.6)
+check("wall clock case 13.75/14.0", "13.75 / 14.0 s",
+      (tc["wall_median"][("task4-stale-fixture", "case")],
+       tc["wall_median"][("task6-pin-drift", "case")]), (13.75, 14.0))
+check("wall clock withheld 41.05/59.35", "41.05 / 59.35 s",
+      (tc["wall_median"][("task4-stale-fixture", "withheld")],
+       tc["wall_median"][("task6-pin-drift", "withheld")]), (41.05, 59.35))
 check("output medians case (815/761)", "815 / 761",
       (tc["out_median"][("task4-stale-fixture", "case")],
        tc["out_median"][("task6-pin-drift", "case")]), (815.0, 761.0))
@@ -325,7 +336,7 @@ for (arm, task), frozen in {
 check("4-arm table rows", "51.4 & 64.7",
       (round(tc["four_in_median"][("stale", "task4-stale-fixture")] / 1000, 1),
        round(tc["four_in_median"][("stale", "task6-pin-drift")] / 1000, 1)), (51.4, 64.7))
-check("prefill advantage 72%", "72\\% lower", tc["prefill_advantage_pct"], 72)
+check("uncached advantage 71.9", "71.9\\%", round((1 - tc["case_in_median"] / tc["wh_in_median"]) * 100, 1), 71.9)
 check("token cost not independent", "not} an independent confirmation",
       "present", "present")
 
