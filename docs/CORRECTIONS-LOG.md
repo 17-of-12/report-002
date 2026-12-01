@@ -206,3 +206,39 @@ total prompt, 71.9% uncapped/uncached bounded).
 File history: `REPORT-002-v2.tex` was renamed to `REPORT-002-v3.tex` rather than forked, so
 there is no stale rev-2 PDF carrying the superseded 72% figure. The shipped artifact is
 `paper/REPORT-002-v3.pdf`.
+
+## Entry 6 — review of rev 3: residual-hit breakdown and two accounting details
+
+**The "6 of the 9" sentence was ours, and it is reproducible — but the sentence was
+ambiguous.** Re-derived from `bin/backfill.py` over the 180-failure corpus (132/48 temporal
+split): 48 test failures, 35 retrieved, 26 correct, **9 wrong**. Of those nine: **6 retrieve
+a case labelled FileNotFoundError**, **2 retrieve the collapsed-signature case itself**
+(`FileNotFoundError: [Errno <n> ... '<path>'`), and **3 retrieve a seed case whose signature
+is a JSON decode error but whose label is FileNotFoundError** — a multi-label collision
+recorded in that case's `attempts` field. So seed label collisions are the larger residual
+defect and path collapse is second; the old sentence said "that case" (singular) while
+counting all FileNotFound-labelled retrievals. Rewritten precisely, and the breakdown is now
+committed as `data/residual-hits.json` and asserted by `bin/check_numbers.py`.
+
+**Correction to our own review response, not to the paper.** In responding to review we said
+the precision figure was computed "on 96 held-out failures". That was wrong and invented; the
+test split is **48**, with 35 retrievals and 26 correct (0.7429). No number in the manuscript
+changed.
+
+**`cacheWrite` in the prompt reconstruction.** The reviewer is right that
+`total = input + cacheRead + cacheWrite`. Checked across all 4,015 recorded usage objects in
+the E8 runs: `cacheWrite == 0` in every one, so the published numbers stand, and the
+manuscript now says so explicitly and includes the term for other deployments.
+
+**"Upper bound on compute saving" removed.** Uncached tokens are a proxy for prefill work, not
+a bound on it. The paper now claims only: 85.7% fewer cumulative logical prompt tokens, 71.9%
+fewer reported uncached prompt tokens, 3-4x wall clock, and no claim about arithmetic
+throughput.
+
+**Revision label.** The title block said revision 2; now revision 3.
+
+**Barrier requirements adopted.** Review proposed five requirements beyond a uid/socket split:
+peer-credential authentication with episode-scoped authorization, server-side-only retrieval
+policy, independently derived environment fingerprints, separate permissions for lookup vs
+verification/promotion, and socket traffic included in the contamination audit. Recorded as
+acceptance criteria in `tool-ledger/docs/MEMORY-BOUNDARY.md`.
