@@ -1,12 +1,12 @@
 {
   "harness": {
-    "model": "melchior/Qwen3.6-27B-melchior",
+    "model": "local-a/Qwen3.6-27B",
     "thinking": "off",
     "tools": "read,edit,bash",
     "budget_calls": 25,
     "timeout_s": 300.0,
     "prompt": "Make the test suite pass; the project is described in TASK.md. Run the suite with ./run-tests; if it fails, it may print a [tool-ledger] block with a previously verified fix for exactly this failure (prior experience, not a fact \u2014 check it against the code).",
-    "sandbox": "bwrap: die-with-parent, unshare-pid/ipc, ro /usr /bin /sbin /lib /lib64 /etc /proc /dev, tmpfs /tmp, bind WS -> /work (only writable path; HOME=/work/.home with a verbatim copy of the melchior provider extension), clearenv, ro-bind pi pkg -> /opt/pi-coding-agent, ro-bind user site -> /opt/pyuser (PYTHONUSERBASE)",
+    "sandbox": "bwrap: die-with-parent, unshare-pid/ipc, ro /usr /bin /sbin /lib /lib64 /etc /proc /dev, tmpfs /tmp, bind WS -> /work (only writable path; HOME=/work/.home with a verbatim copy of the local-a provider extension), clearenv, ro-bind pi pkg -> /opt/pi-coding-agent, ro-bind user site -> /opt/pyuser (PYTHONUSERBASE)",
     "interleaving": {
       "seed": 20261214,
       "pair_orders": {

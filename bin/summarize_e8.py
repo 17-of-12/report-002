@@ -294,7 +294,7 @@ def main():
     summary = {
         "name": "e8-sbx-summary",
         "generated_by": "bin/summarize_e8.py",
-        "model": "melchior/Qwen3.6-27B-melchior",
+        "model": "local-a/Qwen3.6-27B",
         "thinking": "off",
         "tools": "read,edit,bash",
         "budget_calls": 25,

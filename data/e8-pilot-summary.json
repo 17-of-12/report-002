@@ -1,7 +1,7 @@
 {
   "experiment": "E8 counterfactual case-withholding, pilot",
   "date": "2026-11-30",
-  "model": "melchior/Qwen3.6-27B-melchior",
+  "model": "local-a/Qwen3.6-27B",
   "thinking": "off",
   "tools": "read,edit,bash",
   "budget_calls": 25,

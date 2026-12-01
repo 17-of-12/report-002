@@ -373,7 +373,7 @@
       }
     }
   },
-  "model": "melchior/Qwen3.6-27B-melchior",
+  "model": "local-a/Qwen3.6-27B",
   "name": "e8-sbx-summary",
   "round4_task5_hard_variant": {
     "case": {
