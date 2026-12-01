@@ -40,7 +40,12 @@ def load_jsonl(name):
 
 
 def resolve_session(p):
-    """Resolve a session path, mapping the redacted `[host]/` prefix."""
+    """Resolve a session path, mapping the redacted `[host]/` prefix.
+
+    Returns None when the raw session is not present (a fresh clone on another
+    machine): the caller then falls back to data/token-usage.jsonl, which holds
+    the same per-call usage records with no conversation content.
+    """
     p = Path(p)
     if p.exists():
         return p
@@ -50,7 +55,23 @@ def resolve_session(p):
             cand = base / s[len("[host]/"):]
             if cand.exists():
                 return cand
-    raise FileNotFoundError(f"session jsonl not found: {s}")
+    return None
+
+
+def load_usage_export(run):
+    """Per-episode usage from data/token-usage.jsonl, keyed by (task, arm, pair)."""
+    path = DATA / "token-usage.jsonl"
+    if not path.exists():
+        return {}
+    out = {}
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        r = json.loads(line)
+        if r["run"] != run:
+            continue
+        out[(r["task"], r["arm"], r["pair"])] = r["totals"]
+    return out
 
 
 def episode_tokens(path):
@@ -101,13 +122,34 @@ def compute():
 
     # --- per-episode token sums -------------------------------------------
     ep = {}
+    exported = load_usage_export("2arm")
+    sources = {"2arm": "raw", "4arm": "raw"}
     for r in meas:
-        tin, tout, _, tcache = episode_tokens(resolve_session(r["session_jsonl"]))
-        ep[(r["task"], r["arm"], r["pair"])] = (tin, tout, tcache)
+        key = (r["task"], r["arm"], r["pair"])
+        sess = resolve_session(r["session_jsonl"])
+        if sess:
+            tin, tout, _, tcache = episode_tokens(sess)
+            if key in exported:  # assert the export agrees with the raw log
+                assert exported[key]["input"] == tin and exported[key]["cacheRead"] == tcache, key
+        else:
+            sources["2arm"] = "export"
+            t = exported[key]
+            tin, tout, tcache = t["input"], t["output"], t["cacheRead"]
+        ep[key] = (tin, tout, tcache)
     four = {}
+    exported4 = load_usage_export("4arm")
     for r in arms:
-        tin, tout, _, tcache = episode_tokens(resolve_session(r["session_jsonl"]))
-        four[(r["task"], r["arm"], r["pair"])] = (tin, tout, tcache)
+        key = (r["task"], r["arm"], r["pair"])
+        sess = resolve_session(r["session_jsonl"])
+        if sess:
+            tin, tout, _, tcache = episode_tokens(sess)
+            if key in exported4:
+                assert exported4[key]["input"] == tin and exported4[key]["cacheRead"] == tcache, key
+        else:
+            sources["4arm"] = "export"
+            t = exported4[key]
+            tin, tout, tcache = t["input"], t["output"], t["cacheRead"]
+        four[key] = (tin, tout, tcache)
 
     res = {}
 
@@ -180,6 +222,7 @@ def compute():
     for r in meas:
         res["wall_median"].setdefault((r["task"], r["arm"]), []).append(r["wall_s"])
     res["wall_median"] = {k: median(v) for k, v in res["wall_median"].items()}
+    res["usage_source"] = sources
 
     # --- recovery endpoint (reported in Table 1 and the abstract) -----------
     # exact two-sided McNemar over discordant pairs, from the same 12 pairs
@@ -330,7 +373,9 @@ def main():
           f"{res['r4_p_ties_kept']:.4f}")
     print(f"sign test on 12 pairs: p < 0.05 requires >= {res['sign12_threshold']} "
           f"of 12 in one direction (p = {res['sign12_p_at_10']} at 10/2)")
-    print("OK: all token-cost numbers reproduce from the raw session JSONLs")
+    print("usage source:", res.get("usage_source"))
+    print("OK: all token-cost numbers reproduce from the raw session JSONLs"
+          " (or from data/token-usage.jsonl when they are absent)")
 
 
 if __name__ == "__main__":
