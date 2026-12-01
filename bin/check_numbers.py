@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
-"""Check that every headline number in paper/REPORT-002-v1.tex matches data/.
+"""Check that every headline number in paper/REPORT-002-v2.tex matches data/.
 
 For each check in the registry below, this script
-  (a) recomputes the value from the files in data/,
+  (a) recomputes the value from the files in data/ (and, for the inference-cost
+      table, from the raw session JSONLs via bin/token_cost.py),
   (b) asserts it equals the frozen literal quoted in the manuscript, and
   (c) asserts the manuscript actually contains the quoted string.
 It also fails if the manuscript contains any of the inadmissible strings
-(the withdrawn E5 cells and the voided E8 result, which belong to
-docs/CORRECTIONS-LOG.md, not the paper).
+(the withdrawn E5 cells, the voided E8 result, and the two strings withdrawn
+by the revision-2 review: the equivalence overclaim and the ties-kept p-value
+of the task5 r4 variant, which belong to docs/CORRECTIONS-LOG.md entry 4,
+not the paper).
+
+paper/REPORT-002-v1.tex is retained as the superseded revision and is NOT
+checked by this script.
 
 Exit 0 iff every check passes.
 """
@@ -17,8 +23,11 @@ import sys
 from pathlib import Path
 from statistics import median
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import token_cost  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
-TEX = (ROOT / "paper" / "REPORT-002-v1.tex").read_text()
+TEX = (ROOT / "paper" / "REPORT-002-v2.tex").read_text()
 DATA = ROOT / "data"
 
 failures = []
@@ -37,6 +46,15 @@ def signtest2(wins, n):
         return 1.0
     k = max(wins, n - wins)
     return min(1.0, 2.0 * sum(math.comb(n, i) for i in range(k, n + 1)) / 2 ** n)
+
+
+def mcnemar2(b, c):
+    """Exact two-sided McNemar/binomial test over b + c discordant pairs."""
+    n = b + c
+    if n == 0:
+        return 1.0
+    k = min(b, c)
+    return min(1.0, 2.0 * sum(math.comb(n, i) for i in range(0, k + 1)) / 2 ** n)
 
 
 def check(label, needle, computed, frozen):
@@ -65,7 +83,8 @@ all_clean = all(
     for f in (meas, screen, sandbox_check, arms, r4) for r in f
 )
 check("admissible episode count", "95 admissible episodes", n_admissible, 95)
-check("0 contaminated", "0 of the 95", "clean" if all_clean else "CONTAMINATED", "clean")
+check("0 contaminated (leak scan)", "no contamination was detected by\n"
+      "the leak scan in any of the 95", "clean" if all_clean else "CONTAMINATED", "clean")
 
 # pooled
 case_steps = [r["steps"] for r in meas if r["arm"] == "case"]
@@ -87,6 +106,18 @@ check("case median 10.5", "10.5", median(case_steps), 10.5)
 check("withheld median 26.0", "26.0", median(wh_steps), 26.0)
 check("12 wins / 0 losses / 0 ties", "12 wins / 0 losses / 0 ties", (wins, losses, ties), (12, 0, 0))
 check("pooled p = 0.00049", "0.00049", round(p_pooled, 5), 0.00049)
+
+# recovery endpoint: exact two-sided McNemar over discordant pairs
+rec_pairs = {k: (pairs[k]["case"]["recovered"], pairs[k]["withheld"]["recovered"])
+             for k in pairs}
+b = sum(1 for cr, wr in rec_pairs.values() if cr and not wr)
+c = sum(1 for cr, wr in rec_pairs.values() if wr and not cr)
+check("recovery endpoint discordant 6/0", "6 discordant pairs", (b, c), (6, 0))
+check("recovery endpoint p = 0.03125", "0.03125", round(mcnemar2(b, c), 5), 0.03125)
+check("primary endpoint sentence", "the tool-call test is\n"
+      "the primary", "present", "present")
+check("withheld lower bound (budget)", "stopped at the 25-call budget rather than finishing",
+      "present", "present")
 
 # per task
 for task, med_c, mean_c, med_w, mean_w, rec_w, diff_med, p_t in [
@@ -163,8 +194,8 @@ r4t = sum(1 for d in r4d if d == 0)
 check("r4 recovery 6/6 vs 1/6", "6/6 vs 1/6",
       (sum(1 for r in r4c if r["recovered"]), sum(1 for r in r4w if r["recovered"])), (6, 1))
 check("r4 4 wins / 2 ties / 0 losses", "4 wins / 2 ties / 0 losses", (r4w_, r4t, r4l), (4, 2, 0))
-check("r4 p = 0.688 (ties kept)", "p = 0.688",
-      round(signtest2(r4w_, r4w_ + r4l + r4t), 3), 0.688)
+check("r4 p = 0.125 (stated convention, non-tied pairs)", "p = 0.125",
+      round(signtest2(r4w_, r4w_ + r4l), 3), 0.125)
 
 # ------------------------------------------------------------------ four arms
 for arm, task, rec, med, mean in [
@@ -184,8 +215,17 @@ for arm, task, rec, med, mean in [
     assert median([r["steps"] for r in rs]) == js["median_steps"]
 
 ret = [r for r in arms if r["arm"] == "retrieval"]
-check("retrieval correct 12/12", "12/12 episodes (returned",
+check("retrieval correct seeded lookup 12/12", "Correct seeded lookup: 12/12",
       sum(1 for r in ret if r.get("retrieval_correct") is True), 12)
+check("retrieval delivered 11/12", "Delivered to the agent: 11/12",
+      sum(1 for r in ret if r["injected_bytes"] > 0), 11)
+check("zero-injection episode (task4, pair 2), recovered", "one episode (task4, pair 2)",
+      [(r["task"], r["pair"], r["recovered"]) for r in ret if r["injected_bytes"] == 0],
+      [("task4-stale-fixture", 2, True)])
+kept = [r for r in ret if r["injected_bytes"] > 0]
+check("retrieval excl. zero-injection: recovered 9/11", "recovered in 9 of 11",
+      (sum(1 for r in kept if r["recovered"]), len(kept)), (9, 11))
+
 oracle_steps = [r["steps"] for r in arms if r["arm"] == "oracle"]
 retrieval_steps = [r["steps"] for r in ret]
 adiffs = {}
@@ -196,20 +236,55 @@ ow = sum(1 for d in odiffs if d < 0)
 ol = sum(1 for d in odiffs if d > 0)
 check("oracle vs retrieval medians", "13.0 vs 10.0",
       (median(retrieval_steps), median(oracle_steps)), (13.0, 10.0))
-check("oracle vs retrieval 8/4", "8/4", (ow, ol), (8, 4))
+check("oracle vs retrieval 8/4", "8 wins / 4 losses for oracle", (ow, ol), (8, 4))
 check("oracle vs retrieval p = 0.39", "p = 0.39", round(signtest2(ow, ow + ol), 2), 0.39)
+check("sign test on 12 pairs: detectability threshold", "at least 10 of the 12",
+      token_cost.compute()["sign12_threshold"], 10)
+check("sign test on 12 pairs: p at 10/2", "p = 0.039", round(signtest2(10, 12), 3), 0.039)
+check("oracle-to-retrieval bounded statement", "smaller than this design can resolve",
+      "present", "present")
 
 stale = [r for r in arms if r["arm"] == "stale"]
 adopt = [r for r in stale if r.get("decoy_action") is True]
-check("stale adopted 7/12", "7/12 stale episodes", len(adopt), 7)
-check("adopters recovered 0 of 7", "0 of the 7 adopters recovered",
+check("mismatched adopted 7/12", "mismatched-arm episodes (decoy steps 8--19)", len(adopt), 7)
+check("adopters recovered 0 of 7", "adopters recovered; the environment verdict appeared in 11 of the 12",
       sum(1 for r in adopt if r["recovered"]), 0)
+check("env verdict among adopters 6/7", "6 of the 7 adopters saw it",
+      sum(1 for r in adopt if r.get("env_warning_seen") is True), 6)
 check("env verdict 11/12", "11 of the 12",
       sum(1 for r in stale if r.get("env_warning_seen") is True), 11)
 sdiffs = [adiffs[k]["stale"]["steps"] - adiffs[k]["none"]["steps"] for k in sorted(adiffs)]
 sw = sum(1 for d in sdiffs if d < 0)
 sl = sum(1 for d in sdiffs if d > 0)
-check("stale vs none p = 0.73", "p = 0.73", round(signtest2(sw, sw + sl), 2), 0.73)
+check("mismatched vs none p = 0.73", "p = 0.73", round(signtest2(sw, sw + sl), 2), 0.73)
+
+# stop_reason x recovered cross-tab (Table 2 of the paper)
+crosstab = {}
+for r in arms:
+    crosstab[(r["arm"], r["stop_reason"], r["recovered"])] = \
+        crosstab.get((r["arm"], r["stop_reason"], r["recovered"]), 0) + 1
+FROZEN_CROSSTAB = {
+    ("none", "done", True): 4, ("none", "done", False): 0,
+    ("none", "budget", True): 2, ("none", "budget", False): 5,
+    ("none", "timeout", True): 0, ("none", "timeout", False): 1,
+    ("oracle", "done", True): 10, ("oracle", "done", False): 0,
+    ("oracle", "budget", True): 1, ("oracle", "budget", False): 1,
+    ("oracle", "timeout", True): 0, ("oracle", "timeout", False): 0,
+    ("retrieval", "done", True): 10, ("retrieval", "done", False): 0,
+    ("retrieval", "budget", True): 0, ("retrieval", "budget", False): 2,
+    ("retrieval", "timeout", True): 0, ("retrieval", "timeout", False): 0,
+    ("stale", "done", True): 4, ("stale", "done", False): 0,
+    ("stale", "budget", True): 0, ("stale", "budget", False): 7,
+    ("stale", "timeout", True): 0, ("stale", "timeout", False): 1,
+}
+for key, frozen in FROZEN_CROSSTAB.items():
+    if crosstab.get(key, 0) != frozen:
+        failures.append(f"cross-tab {key}: data gives {crosstab.get(key, 0)}, "
+                        f"frozen literal is {frozen}")
+check("cross-tab table present", "budget, rec.", "present", "present")
+check("recovered metric definition", "verifier exiting 0 in the episode's workspace",
+      "present", "present")
+
 check("retrieval corpus 11 cases", "11 cases total",
       len(arms_corpus["task4-stale-fixture"]["corpora"]["retrieval"]["cases"]), 11)
 seed_ok = sum(1 for t in (k for k in arms_corpus if isinstance(arms_corpus.get(k), dict)
@@ -219,6 +294,40 @@ seed_ok = sum(1 for t in (k for k in arms_corpus if isinstance(arms_corpus.get(k
 check("seeding verified 8/8", "8/8 arm", seed_ok, 8)
 check("run history four attempts", "Four prior attempts",
       len(load_json("e8-arms-run-history.json")["attempts"]), 4)
+
+# ------------------------------------------------------- inference cost (sec 4.6)
+tc = token_cost.compute()
+check("case input median 18809", "18{,}809", tc["case_in_median"], 18809.0)
+check("withheld input median 66988.5", "66{,}988.5", tc["wh_in_median"], 66988.5)
+check("paired input diff median 47535", "47{,}535", tc["diff_median"], 47535.0)
+check("paired input diff mean 41094", "41{,}094", tc["diff_mean"], 41094.42)
+check("input tokens 12 wins / 0 losses / 0 ties", "sign test (case cheaper)",
+      (tc["diff_wins"], tc["diff_losses"], tc["diff_ties"]), (12, 0, 0))
+check("input token p = 0.00049", "p = 0.00049", tc["diff_p"], 0.00049)
+check("input ratios task4", "0.67, 0.31, 0.20, 0.18, 0.88, 0.21",
+      tc["ratios"]["task4-stale-fixture"], [0.67, 0.31, 0.20, 0.18, 0.88, 0.21])
+check("input ratios task6", "0.23, 0.40, 0.43, 0.28, 0.38, 0.28",
+      tc["ratios"]["task6-pin-drift"], [0.23, 0.40, 0.43, 0.28, 0.38, 0.28])
+check("output medians case (815/761)", "815 / 761",
+      (tc["out_median"][("task4-stale-fixture", "case")],
+       tc["out_median"][("task6-pin-drift", "case")]), (815.0, 761.0))
+check("output medians withheld (3439.5/4580)", "3{,}439.5 / 4{,}580",
+      (tc["out_median"][("task4-stale-fixture", "withheld")],
+       tc["out_median"][("task6-pin-drift", "withheld")]), (3439.5, 4580.0))
+for (arm, task), frozen in {
+    ("none", "task4-stale-fixture"): 71533.5, ("none", "task6-pin-drift"): 58829.5,
+    ("oracle", "task4-stale-fixture"): 25855.0, ("oracle", "task6-pin-drift"): 19870.0,
+    ("retrieval", "task4-stale-fixture"): 58222.0, ("retrieval", "task6-pin-drift"): 18691.0,
+    ("stale", "task4-stale-fixture"): 51388.0, ("stale", "task6-pin-drift"): 64743.5,
+}.items():
+    check(f"4-arm input median {arm}/{task}", f"{frozen / 1000:.1f}",
+          tc["four_in_median"][(arm, task)], frozen)
+check("4-arm table rows", "51.4 & 64.7",
+      (round(tc["four_in_median"][("stale", "task4-stale-fixture")] / 1000, 1),
+       round(tc["four_in_median"][("stale", "task6-pin-drift")] / 1000, 1)), (51.4, 64.7))
+check("prefill advantage 72%", "72\\% lower", tc["prefill_advantage_pct"], 72)
+check("token cost not independent", "not} an independent confirmation",
+      "present", "present")
 
 # ------------------------------------------------------------------ E5 offline
 check("180 labelled failures", "180 labelled failures",
@@ -282,7 +391,7 @@ check("300-second timeout", "300-second", 300, 300)
 check("budget caps at 26", "at 26 steps", 26, 26)
 
 # ------------------------------------------------------------- inadmissible strings
-for bad in ("88.7", "75.8", "15 of 18"):
+for bad in ("88.7", "75.8", "15 of 18", "is the equivalence", "0.688"):
     if bad in TEX:
         failures.append(f"inadmissible string {bad!r} present in manuscript")
 
@@ -293,4 +402,7 @@ if failures:
         print(" -", f, file=sys.stderr)
     sys.exit(1)
 print("check_numbers: all headline numbers in the manuscript match data/;")
-print("no inadmissible strings (88.7, 75.8, 15 of 18) present. OK")
+print("token table recomputed from raw session JSONLs; recovery endpoint,")
+print("lookup-vs-delivery split, cross-tab and tie convention verified;")
+print("no inadmissible strings (88.7, 75.8, 15 of 18, 'is the equivalence', 0.688).")
+print("OK")

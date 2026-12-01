@@ -1,7 +1,9 @@
 # Dataset — Report 002
 
-Every number in `paper/REPORT-002-v1.tex` derives from a file in this directory. This file
-names every derivation, redaction and source.
+Every number in `paper/REPORT-002-v2.tex` derives from a file in this directory (or, for
+the §4.6 token table, from the raw session JSONLs in the harness's out/ directory, which
+`bin/token_cost.py` reads via each record's `session_jsonl` field). `paper/REPORT-002-v1.tex`
+is the superseded revision 1; this file names every derivation, redaction and source.
 
 ## Raw episode records (verbatim redacted copies)
 
@@ -15,10 +17,10 @@ below.
 
 | file | episodes | what it is | columns used by the paper |
 |---|---|---|---|
-| `e8-sbx-measure.jsonl` | 24 | The gated counterfactual: 12 pairs × {case, withheld} over the two admitted fixtures, sandboxed, interleaved | `task`, `arm`, `pair`, `recovered`, `steps`, `stop_reason`, `injected_bytes`, `sandboxed`, `contaminated` |
+| `e8-sbx-measure.jsonl` | 24 | The gated counterfactual: 12 pairs × {case, withheld} over the two admitted fixtures, sandboxed, interleaved | `task`, `arm`, `pair`, `recovered`, `steps`, `stop_reason`, `injected_bytes`, `sandboxed`, `contaminated`; `session_jsonl` (used by `bin/token_cost.py`) |
 | `e8-sbx-screen.jsonl` | 9 | The difficulty-gate screen: 3 withheld episodes per candidate fixture, sandboxed | `task`, `steps`, `recovered`, `sandboxed`, `contaminated` |
 | `e8-sbx-sandbox-check.jsonl` | 2 | Mandatory pre-measurement sandbox checks (one before the screen, one before the measurement) | `check` fields: case file reachability, home-tree visibility, root filesystem, `/tmp`, scan status |
-| `e8-arms-episodes.jsonl` | 48 | The four-arm extension: 6 pairs × 4 arms × 2 fixtures, sandboxed, seeded pair order | `task`, `arm`, `pair`, `recovered`, `steps`, `retrieval_correct`, `decoy_action`, `decoy_action_step`, `env_warning_seen`, `sandboxed`, `contaminated` |
+| `e8-arms-episodes.jsonl` | 48 | The four-arm extension: 6 pairs × 4 arms × 2 fixtures, sandboxed, seeded pair order. In the paper's revision-2 prose the `stale` arm is named **mismatched** (the data value and file name are unchanged) | `task`, `arm`, `pair`, `recovered`, `steps`, `retrieval_correct`, `decoy_action`, `decoy_action_step`, `env_warning_seen`, `sandboxed`, `contaminated`; `session_jsonl` (used by `bin/token_cost.py`) |
 | `e8-sbx-measure-task5-r4.jsonl` | 12 | The hardened task5 variant (r4): 6 pairs × {case, withheld}, sandboxed — reported in §4.4 as a separate variant, excluded from the pooled claim. Note: this harness run recorded `pair = 0` for every episode; pair identity is the file order (case, withheld, …), which is the only pairing that reproduces the documented 4 wins / 2 ties / 0 losses (`check_numbers.py` asserts the alternating order) | `task`, `arm`, `recovered`, `steps`, `sandboxed`, `contaminated` |
 | `e8-pilot-all.jsonl` | 36 | The easy-fixture pilot: 18 pairs × {case, withheld} over three easy fixtures (this is the pre-gate null result, §4.2) | `task`, `arm`, `pair`, `recovered`, `steps` |
 
@@ -52,14 +54,21 @@ that script at build time.
 2. Every headline number in the manuscript (pooled medians 10.5 / 26, recovery 12/12 vs
    6/12, pooled sign test p = 0.00049, per-task medians and per-task p = 0.031, the screen
    steps 26/15/23, 13/12/12, 26/26/23, the pilot 18/18 with 7/7/4 and p = 1.00, the r4
-   variant 6/6 vs 1/6 with p = 0.688, all 24 four-arm recovery/median/mean values, the
-   12/12 retrieval, the 13.0-vs-10.0 / 8/4 / p = 0.39 oracle-vs-retrieval, the 7/12
-   adoption with 0-of-7 recoveries, the 11/12 environment verdict, the E5 corpus stats,
-   the extractor before/after pairs, and all 16 Table-2 cells) recomputes to the value
-   quoted in the paper.
-3. The manuscript does not contain the inadmissible strings `88.7`, `75.8` or `15 of 18`
-   (the withdrawn E5 cells and the voided E8 result, which belong to
-   `docs/CORRECTIONS-LOG.md`).
+   variant 6/6 vs 1/6 with p = 0.125 under the stated non-tied-pair convention (the
+   ties-kept 0.688 is withdrawn; CORRECTIONS-LOG entry 4), all 24 four-arm
+   recovery/median/mean values, the 12/12 correct seeded lookup and the 11/12 delivery
+   split, the 9/11 retrieval sensitivity, the 13.0-vs-10.0 / 8 wins / 4 losses /
+   p = 0.39 oracle-vs-retrieval comparison with the detectability threshold (10 of 12 at
+   p = 0.039), the recovery endpoint (6/0 discordant, p = 0.03125), the 7/12 adoption with
+   0-of-7 recoveries, the 11/12 environment verdict, the full stop_reason × recovered
+   cross-tab, the §4.6 token table (18,809 / 66,988.5 medians, 47,535 / 41,094 paired
+   difference, 12/0/0 at p = 0.00049, the twelve per-pair ratios, output medians, the
+   eight four-arm token medians, the 72% prefill advantage — recomputed from the raw
+   session JSONLs via `bin/token_cost.py`), the E5 corpus stats, the extractor before/after
+   pairs, and all 16 Table-2 cells) recomputes to the value quoted in the paper.
+3. The manuscript does not contain the inadmissible strings `88.7`, `75.8`, `15 of 18`,
+   `is the equivalence` or `0.688` (the withdrawn E5 cells, the voided E8 result, and the
+   two revision-2 withdrawn strings, which belong to `docs/CORRECTIONS-LOG.md`).
 
 ## What is not in this directory
 
@@ -71,4 +80,8 @@ that script at build time.
   retained at the harness as the audit trail and are not copied here.
 - Any raw transcript of an episode: only the per-episode summary records ship. The
   injection audit (which bytes, in which tool result, in which episode) is what those
-  records carry, and that is the granularity the paper's claims require.
+  records carry, and that is the granularity the paper's claims require. The one exception
+  in use: `bin/token_cost.py` reads each episode's session JSONL from the harness's out/
+  directory (via the `session_jsonl` field, with the redacted `[host]/` prefix resolved)
+  to sum `message.usage.input`/`output`; it does not copy those transcripts into this
+  directory.

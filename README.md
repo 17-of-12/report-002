@@ -5,16 +5,21 @@ instrumented session in which environmental knowledge accumulated around a fixed
 and it named the gap that design leaves open: no unimproved control arm was ever run. This
 repository is the control.
 
-**Paper:** `paper/REPORT-002-v1.tex` (compile with `pdflatex`; no network or fonts beyond the
-standard TeX Live set) → *Verified Operational Memory: A Counterfactual Audit of Case-Based
-Recovery for Local Coding Agents*.
+**Paper:** `paper/REPORT-002-v2.tex` (revision 2; compile with `pdflatex`; no network or
+fonts beyond the standard TeX Live set) → *Verified Operational Memory: A Counterfactual
+Audit of Case-Based Recovery for Local Coding Agents*. `paper/REPORT-002-v1.tex` is kept
+in place as the superseded revision.
 
 **The claim, exactly:** under filesystem isolation, injecting one verified,
-environment-fingerprinted repair case only on tool failure recovered 12/12 paired episodes vs
-6/12 withheld, at median 10.5 vs 26 tool calls (pooled sign test p=0.00049), on two
-difficulty-gated generated fixtures with one 27B model under a 25-call budget; a four-arm
-extension shows production lexical retrieval found the correct case in 12/12 episodes and
-matched the oracle arm (p=0.39), while a deliberately stale case was adopted in 7/12 episodes
+environment-fingerprinted repair case only on tool failure recovered 12/12 paired episodes
+vs 6/12 withheld (recovery endpoint: 6/0 discordant pairs, exact two-sided p=0.03125),
+at median 10.5 vs 26 tool calls (primary endpoint, pooled sign test p=0.00049), on two
+difficulty-gated generated fixtures with one 27B model under a 25-call budget; the case
+arm's prefill cost ran 72% lower (median input tokens 18,809 vs 66,988.5); a four-arm
+extension shows production lexical retrieval returned the correct case for lookup in 12/12
+episodes and delivered it in 11/12, with no significant difference from the oracle arm
+(p=0.39; not evidence of equivalence at n=6 per task), while a deliberately mismatched
+active case (wrong fix, differing environment fingerprint) was adopted in 7/12 episodes
 and 0 of 7 adopters recovered.
 
 ## What's here
@@ -27,18 +32,22 @@ and 0 of 7 adopters recovered.
   derivation.
 - `bin/` — `summarize_e8.py` (recomputes the headline table from the raw JSONLs and asserts
   the sandbox/contamination flags), `make_figs.py` (figures), `check_numbers.py` (verifies
-  every headline number in the manuscript against `data/`, and fails on the two withdrawn E5
-  cells and the voided E8 result).
-- `docs/` — `CORRECTIONS-LOG.md` (the voided E8 run; the withdrawn E5 cells — the paper
-  deliberately does not reproduce those strings) and `LITERATURE-REVIEW.md` (the related-work
-  record, including the arXiv identifier verification performed on 1 December 2026).
+  every headline number in the manuscript against `data/` — including the token table, via
+  `token_cost.py` — and fails on the withdrawn E5 cells, the voided E8 result, and the two
+  revision-2 withdrawn strings), `token_cost.py` (recomputes the §4.6 inference-cost table
+  from the raw session JSONLs in the harness's out/ directory).
+- `docs/` — `CORRECTIONS-LOG.md` (the voided E8 run; the withdrawn E5 cells; entry 4,
+  the reviewer-driven revision 2 — the paper deliberately does not reproduce the withdrawn
+  strings) and `LITERATURE-REVIEW.md` (the related-work record, including the arXiv
+  identifier verification performed on 1 December 2026).
 
 ## Reproduce
 
 ```sh
-pdflatex paper/REPORT-002-v1.tex        # build the PDF
+pdflatex paper/REPORT-002-v2.tex        # build the PDF (run twice)
 python3 bin/summarize_e8.py             # recompute the headline table from data/
 python3 bin/check_numbers.py            # verify manuscript numbers against data/
+python3 bin/token_cost.py               # recompute the §4.6 token table from raw session JSONLs
 python3 bin/make_figs.py                # regenerate paper/figs (deterministic)
 ```
 
@@ -53,8 +62,9 @@ conclusion.
 - Not a claim that case memory helps 27B agents in general.
 - Not a claim about the offline classifier (the E5 pilot is labelled a pilot wherever it
   appears).
-- Not a claim that the stale-arm result quantifies the cost of stale memory (it demonstrates
-  the failure mode at n=7).
+- Not a claim that the mismatched-arm result quantifies the cost of environment-mismatched
+  memory (it demonstrates the failure mode at n=7; the arm tests the environment verdict,
+  not the contract's `stale` status transition).
 
 ## License
 
