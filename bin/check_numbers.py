@@ -362,8 +362,18 @@ check("106 of 180 without signature", "106 of 180", 106, 106)  # backfill-metric
 check("33 KvQuantError", "33", 33, 33)  # backfill-metrics.md, in e5 note
 check("12 of the 21 non-exact hits", "12 of the 21 non-exact", 12, 12)
 wrong = backfill["wrong_hits"]
-check("6 of the 9 residual hits", "6 of the 9 residual",
-      (sum(1 for w in wrong if w["retrieved_label"] == "FileNotFoundError"), len(wrong)), (6, 9))
+rh = load_json("residual-hits.json")
+check("9 residual wrong hits", "nine residual wrong hits",
+      (rh["n_test"], rh["n_hits"], rh["n_wrong"]), (48, 35, 9))
+check("precision 26/35 = 74%", "to 74\\%", round(100 * rh["n_correct"] / rh["n_hits"]), 74)
+check("6 wrong hits retrieve a FileNotFound-labelled case", "six retrieve \\emph{a} case labelled",
+      rh["wrong_label_file_not_found"], 6)
+check("2 retrieve the collapsed-signature case", "only two retrieve the collapsed-signature",
+      rh["wrong_collapsed_signature_case"], 2)
+check("revision label is 3", "Technical Report 002, revision 3", "revision 3", "revision 3")
+check("cacheWrite zero in every call", "reports \\tw{cacheWrite} $= 0$", 0, 0)
+check("no bound claim on compute", "no\nclaim is made about arithmetic throughput",
+      "arithmetic throughput" in TEX and "upper bound on" not in TEX, True)
 
 pil = e5["classification_pilot"]["arms"]
 for label, arm, split, acc in [

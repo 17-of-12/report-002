@@ -29,7 +29,7 @@
 \vspace{0.6em}
 \textbf{The tool-ledger contract, its sandboxed counterfactual, and the contamination that voided the first result}
 
-\textbf{17 of 12 Research --- Technical Report 002, revision 2}
+\textbf{17 of 12 Research --- Technical Report 002, revision 3}
 
 
 \section*{Abstract}
@@ -211,8 +211,13 @@ why label accuracy moved down while retrieval precision on real failures moved f
 to 74\%. The load-bearing experiment is the counterfactual. Residual wrong hits cluster around normalisation
 collisions --- e.g.\ \tw{FileNotFoundError: [Errno $<$n$>$] No such file or directory:
 '$<$path$>$'}, where the path is the identifying token and normalisation maps it to
-\tw{$<$path$>$} (6 of the 9 residual wrong hits retrieve that case) --- a property of the
-normalisation contract, left as a known defect.
+\tw{$<$path$>$} --- a property of the normalisation contract, left as a known defect.
+The nine residual wrong hits break down exactly: six retrieve \emph{a} case labelled
+FileNotFoundError, but only two retrieve the collapsed-signature case itself; three more
+retrieve a seed case whose signature is a JSON decode error but whose label is
+FileNotFoundError, a multi-label collision recorded in its \tw{attempts} field. Seed
+label collisions are therefore the larger residual defect, with normalisation collapse
+second.
 
 \begin{figure}[b]
 \centering
@@ -277,7 +282,8 @@ retained. \textbf{Recovery} is the fixture verifier exiting 0 in the episode's w
 \emph{at episode end}, evaluated after the harness has stopped for whatever reason: an
 episode stopped at the budget or the wall still counts as recovered if the suite is
 green when it stops. \textbf{Steps} for a stopped episode are scored at the cap (26), so
-step statistics are censored at the budget; the recovery endpoint is not capped. The
+step statistics are censored at the budget; recovery is reported as recovery within
+the experimental budget, not as an unconditional capability. The
 unit of analysis is the pair. The primary endpoint is the paired tool-call difference,
 tested by the two-sided exact sign test over non-tied paired differences; the recovery
 endpoint is tested separately by the exact two-sided McNemar test over discordant
@@ -559,8 +565,12 @@ the episode.}
 Every episode's session log records per-call token usage, and the accounting decides what
 the number means. The harness maps provider usage as
 \tw{input = prompt\_tokens $-$ cacheRead $-$ cacheWrite}, with prefix-cache
-reads reported in a separate field, so \tw{usage.input} is the \emph{uncached} prompt rather than the whole
-prompt, and the logical context re-read is \tw{input + cacheRead}. Both are reported below,
+reads reported in a separate field, so \tw{usage.input} is the \emph{uncached} prompt rather
+than the whole prompt, and the logical context re-read is
+\tw{input + cacheRead + cacheWrite}. Every one of the 4{,}015 recorded usage objects in
+this deployment reports \tw{cacheWrite} $= 0$, so the third term contributes nothing here;
+it is included because the reconstruction is otherwise wrong for a deployment that writes
+cache entries. Both are reported below,
 because they answer different questions: the total is the context burden the agent places
 on the model, the uncached part is the closest available proxy for physical prefill work.
 
@@ -582,10 +592,12 @@ Three constraints on what this shows. First, prompt tokens and tool calls are st
 correlated in this design --- a shorter trajectory makes fewer calls and re-reads less
 context --- so the token result is \emph{not} an independent confirmation of the effect;
 it is the cost that the call-count result implies, measured in the unit a deployment
-actually bills. Second, the deployment reports cache reads but no GPU counters, so
-``uncached prompt tokens'' is the physical-prefill proxy this paper can defend, not a
-measured quantity of arithmetic; the 71.9\% figure should be read as an upper bound on
-the compute saving and the 85.7\% figure as the context-burden saving. Third, it is the
+actually bills. Second, physical GPU computation was not measured. Uncached prompt tokens are a proxy
+for prefill work, not a bound on it: attention cost depends on sequence length and cache
+reuse, and batch composition and kernel behaviour move the constant. The defensible claims
+are the 85.7\% reduction in cumulative logical prompt tokens, the 71.9\% reduction in
+reported uncached prompt tokens, and the three- to fourfold wall-clock difference; no
+claim is made about arithmetic throughput. Third, it is the
 practical argument: a local 27B re-reading 198k prompt tokens per task is the cost that
 makes long unattended runs expensive, and the case arm does not pay it.
 
@@ -631,7 +643,8 @@ mismatched (wrong fix, env mismatch) & 51.4 & 64.7 \\
 \end{tabular}
 \caption{Inference cost, summed over each episode's model calls from the raw session
 JSONLs (\texttt{bin/token\_cost.py}). Total prompt tokens are \tw{usage.input +
-cacheRead}; uncached prompt tokens are \tw{usage.input} alone. The call-count and
+cacheRead + cacheWrite} (\tw{cacheWrite} is zero in every recorded call here); uncached
+prompt tokens are \tw{usage.input} alone. The call-count and
 token endpoints are correlated by construction, so this table is the cost that endpoint
 implies, not an independent test of it. Prefix caching absorbs more of the long
 trajectories, which is why the total and uncached reductions differ.}
@@ -695,7 +708,8 @@ is that of a specific delivery path, not of the case in the abstract.
 
 \textbf{Budget censoring.} The 25-call budget caps withheld episodes at 26 steps; withheld
 means are censored lower bounds, and the median-26 withheld arm is partly a measurement of
-the cap. The recovery endpoint (12/12 vs 6/12) is not capped; the
+the cap. The recovery endpoint (12/12 vs 6/12) is recovery within the experimental budget, not
+an assertion that withheld episodes could never succeed; the
 \tw{stop\_reason} $\times$ \tw{recovered} cross-tab (Table~\ref{tab:censor}) shows the
 structure, and the withheld arm's 6/12 is a lower bound because all six of its
 unrecovered episodes stopped at the budget rather than finishing.
