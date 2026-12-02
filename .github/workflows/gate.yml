@@ -1,0 +1,25 @@
+name: research-gate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install research-gate
+        run: python -m pip install --upgrade pip "research-gate @ git+https://github.com/17-of-12/research-gate@main"
+      - name: The publication's own number checks still reproduce
+        run: python bin/check_numbers.py
+      - name: The evidence chain is intact
+        run: research-gate check .
+      - name: What a reader still has to judge
+        run: research-gate coverage . || true
