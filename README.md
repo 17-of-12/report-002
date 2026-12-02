@@ -177,13 +177,23 @@ cache read, cache write) with no conversation text, so the cost table reproduces
 clone. Where the raw sessions exist locally, `bin/token_cost.py` cross-checks the export against
 them and refuses to proceed on disagreement.
 
+## The series
+
+<!-- series:begin -->
+| Work | Where |
+|---|---|
+| REPORT-001 — environmental knowledge accumulation during a long unattended run | [REPORT-001](https://github.com/17-of-12/report-001) |
+| REPORT-002 — verified operational memory, measured against a control | this report (revision 3) |
+| REPORT-003 — an observational study of autonomous local coding agents | [REPORT-003](https://github.com/17-of-12/report-003) |
+| NR-001 — a pre-registered negative result on conditional-memory transplants into frozen language models | [NR-001](https://github.com/17-of-12/report-nr-001) |
+<!-- series:end -->
+
 ## Continuing research
+
+Work that is not published yet, under the same programme:
 
 | Work | Status |
 |---|---|
-| REPORT-001 — environmental knowledge accumulation during a long unattended run | published |
-| REPORT-002 — verified operational memory, measured against a control | this report |
-| REPORT-003 — working-state reacquisition after context compaction, an observational study | [published](https://github.com/17-of-12/report-003) |
 | Enforced memory process boundary (uid + socket; acceptance criteria written) | next |
 | Withholding experiment against a genuinely inaccessible store | planned |
 | Fixtures drawn from real operational incidents | planned |
