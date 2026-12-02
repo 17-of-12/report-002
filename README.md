@@ -183,6 +183,7 @@ them and refuses to proceed on disagreement.
 |---|---|
 | REPORT-001 — environmental knowledge accumulation during a long unattended run | published |
 | REPORT-002 — verified operational memory, measured against a control | this report |
+| REPORT-003 — working-state reacquisition after context compaction, an observational study | [published](https://github.com/17-of-12/report-003) |
 | Enforced memory process boundary (uid + socket; acceptance criteria written) | next |
 | Withholding experiment against a genuinely inaccessible store | planned |
 | Fixtures drawn from real operational incidents | planned |
