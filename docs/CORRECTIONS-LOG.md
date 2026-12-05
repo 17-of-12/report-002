@@ -1,3 +1,20 @@
+## 2026-12-05 — Gate metadata correction: hygiene exclusions for the correction record
+
+**What changed:** the hygiene registry now excludes the files that intentionally quote
+withdrawn results: `docs/CORRECTIONS-LOG.md`, `data/DATASET.md`, `data/e5-corrected.json`,
+`data/protocol.json`, `data/hygiene.json`, `bin/check_numbers.py` and the preserved
+`paper/REPORT-002-v1.tex`. The rendered PDFs are excluded as binary artifacts; the TeX source
+remains scanned. Each exclusion carries its reason in `data/hygiene.json`.
+
+**Why:** the hygiene layer now scans the whole tree rather than only the declared
+`scan` subset. Those files are the evidence that the withdrawn values were withdrawn; removing
+the values to satisfy a text scan would delete the correction record. The excluded files are
+listed in `data/hygiene.json` so a reader can see exactly what is not scanned and why.
+
+**What did not change:** no measurement, claim, table or manuscript sentence changed. The
+release manifest hashes for `data/hygiene.json` and this log were updated so the release layer
+still verifies the current tree.
+
 # Corrections Log
 
 ## 2026-11-25 — E8 sandboxed counterfactual: first gated result voided (replaced by the sandboxed re-run)

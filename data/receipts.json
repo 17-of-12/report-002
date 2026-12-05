@@ -45,7 +45,7 @@
     "id": "r.corrections_log",
     "path": "docs/CORRECTIONS-LOG.md",
     "note": "withdrawal log: voided run (entry 1), E5 v1-v4 (entries 2-3), r4 p (entry 4)",
-    "sha256": "a4a76e58acff1fa8be479d80681c98c4ed2a172cdd3fa6ed34e7ac89274987d6"
+    "sha256": "c5a2f1389b6c9292c37862718e72078eebab2871c08aaf0e9c7c03e030e93134"
   },
   {
     "id": "r.summary",

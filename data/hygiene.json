@@ -29,5 +29,43 @@
       "pattern": "0\\.688",
       "why": "ties-kept p-value of the task5 r4 variant, withdrawn in revision 2"
     }
+  ],
+  "exclude": [
+    {
+      "glob": "bin/check_numbers.py",
+      "why": "the verification script contains the literals it checks; it is not a disclosure"
+    },
+    {
+      "glob": "data/DATASET.md",
+      "why": "the dataset note documents the withdrawn cells and why they are excluded"
+    },
+    {
+      "glob": "data/e5-corrected.json",
+      "why": "the correction payload quotes the values it replaces"
+    },
+    {
+      "glob": "data/hygiene.json",
+      "why": "the forbid registry necessarily contains the patterns it declares"
+    },
+    {
+      "glob": "data/protocol.json",
+      "why": "the protocol registry records the correction rule and the barred strings"
+    },
+    {
+      "glob": "docs/CORRECTIONS-LOG.md",
+      "why": "the correction record must quote what was withdrawn"
+    },
+    {
+      "glob": "paper/REPORT-002-v1.tex",
+      "why": "the superseded revision is preserved for retrieval"
+    },
+    {
+      "glob": "paper/*.pdf",
+      "why": "binary rendering; the TeX source is scanned instead"
+    },
+    {
+      "glob": "paper/figs/*.pdf",
+      "why": "binary figure; no text to scan"
+    }
   ]
 }
