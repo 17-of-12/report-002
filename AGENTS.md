@@ -10,7 +10,7 @@ work: REPORT-002 (report-002), revision 3, published 2026-12-01
 series: 17 of 12 Research, 4 works, registry github.com/17-of-12/series
 gate: published; check it with `research-gate check .` (install: pip install "research-gate @ git+https://github.com/17-of-12/research-gate@main")
 gate in CI: yes
-dispatch: read /home/user/skills/agent-dispatch.md before handing work to a subagent — recon, paths, checkpoints that write, anti-gaming rules
+dispatch: read the agent-dispatch skill in the user's skills tree before handing work to a subagent — recon, paths, checkpoints that write, anti-gaming rules
 <!-- series-facts:end -->
 
 ## What is here

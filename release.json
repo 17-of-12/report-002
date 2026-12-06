@@ -7,7 +7,7 @@
   "supersedes": [
     1
   ],
-  "note": "the frozen release as published (revision 3, 2026-12-01); revision 1 is superseded and retained in the tree (paper/REPORT-002-v1.tex); revisions are explained in docs/CORRECTIONS-LOG.md; the gate registries are checked against these hashes by the release layer",
+  "note": "the frozen release as published (revision 3, 2026-12-01), with the 2026-12-05 gate-metadata correction recorded in docs/CORRECTIONS-LOG.md; revision 1 is superseded and retained in the tree (paper/REPORT-002-v1.tex); the gate registries are checked against these hashes by the release layer",
   "files": [
     {
       "path": "data/DATASET.md",
@@ -67,7 +67,7 @@
     },
     {
       "path": "data/hygiene.json",
-      "sha256": "832088e67d90ce0b65b1181f3df9664483929cf8bacf09f55073ec25ba53580e"
+      "sha256": "cb314d2f2cb0e28418e71788780781ab3089600d1aefa04e9ff2ff76d3a16326"
     },
     {
       "path": "data/measurements.json",
@@ -79,7 +79,7 @@
     },
     {
       "path": "data/receipts.json",
-      "sha256": "722787f5a6484b16b764ab42183f69074a0f8af839b52567967d5f999d3db426"
+      "sha256": "c5cc63226fcd2dd082046dfd7d511409645d9ef9877726c0758c0813ae6b00e3"
     },
     {
       "path": "data/renderings.json",
@@ -95,7 +95,7 @@
     },
     {
       "path": "docs/CORRECTIONS-LOG.md",
-      "sha256": "a4a76e58acff1fa8be479d80681c98c4ed2a172cdd3fa6ed34e7ac89274987d6"
+      "sha256": "c5a2f1389b6c9292c37862718e72078eebab2871c08aaf0e9c7c03e030e93134"
     },
     {
       "path": "gate.json",
