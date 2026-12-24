@@ -221,5 +221,5 @@ Machine-readable metadata is in `CITATION.cff`.
 
 ## License
 
-Code (`bin/`) and the data schemas are MIT — see `LICENSE.md`.
+Code (`bin/`) and the data schemas are MITNC-1.0 (`LicenseRef-MITNC-1.0`) — see `LICENSE.md`.
 The paper, documentation and released datasets are CC BY 4.0 — see `LICENSE-CC-BY-4.0`.
